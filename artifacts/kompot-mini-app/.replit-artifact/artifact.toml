@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "Компот Mini App"
+version = "1.0.0"
+id = "artifacts/kompot-mini-app"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23806
+
+[services.development]
+run = "pnpm --filter @workspace/kompot-mini-app run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/kompot-mini-app", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/kompot-mini-app/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23806"
+BASE_PATH = "/"
