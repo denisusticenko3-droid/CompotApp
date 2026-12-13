@@ -6,8 +6,8 @@ import { AvatarFrameOverlay } from "./profile-decorations";
 import { t } from "@/lib/i18n";
 
 const BASE_URL = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
-const EVENT_START = new Date("2026-11-17T00:00:00+02:00").getTime();
-const EVENT_END = new Date("2026-11-20T00:00:00+02:00").getTime();
+const EVENT_START = new Date("2026-12-01T00:00:00+02:00").getTime();
+const EVENT_END = new Date("2027-01-15T00:00:00+02:00").getTime();
 
 export function BirthdayEventCard({ profile }: { profile: Profile }) {
   const { language, user } = useTelegram();
