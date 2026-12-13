@@ -1,0 +1,4 @@
+- [OpenAPI params collision](openapi-params-collision.md) — combined path+query params on one endpoint causes TS2308 on `*Params` type; move telegramId to query string to fix.
+- [AI provider quota](ai-provider-quotas.md) — OpenAI fallback is configured, but this workspace's key currently returns insufficient_quota; Gemini remains the active primary.
+- [Kompot social rules](kompot-social-rules.md) — preserve read-only developer chats, unavailable simulated-player chats, capped reciprocal XP, and data-safe update mode.
+- [Kompot navigation style](kompot-ui-preferences.md) — keep Android unchanged; iPhone mode is left-to-right Friends, Chat, Leaderboard, Profile with blue-white, non-mirrored glass.

@@ -1,0 +1,5 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": { "buildCommand": "BASE_PATH=/ PORT=3000 pnpm run build:railway" },
+  "deploy": { "startCommand": "pnpm run start:railway", "healthcheckPath": "/api/healthz" }
+}

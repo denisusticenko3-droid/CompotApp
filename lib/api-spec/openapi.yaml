@@ -1,0 +1,1368 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification for Компот Mini App
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: chat
+    description: AI chat with Компот
+  - name: profile
+    description: User profile and stats
+  - name: admin
+    description: Admin operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /chat:
+    post:
+      operationId: sendMessage
+      tags: [chat]
+      summary: Send message to Компот AI
+      description: Send a user message, get a Gemini-powered Компот reply
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MessageInput"
+      responses:
+        "200":
+          description: AI reply
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessage"
+        "400":
+          description: Bad request
+
+  /chat/history:
+    get:
+      operationId: listUserMessages
+      tags: [chat]
+      summary: Get chat history for a user
+      parameters:
+        - in: query
+          name: telegramId
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 30
+      responses:
+        "200":
+          description: List of messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+
+  /profile/{telegramId}:
+    get:
+      operationId: getProfile
+      tags: [profile]
+      summary: Get user profile
+      parameters:
+        - in: path
+          name: telegramId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "404":
+          description: Profile not found
+  /profile:
+    post:
+      operationId: upsertProfile
+      tags: [profile]
+      summary: Create or update user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileInput"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+
+  /profile/patch:
+    post:
+      operationId: patchProfile
+      tags: [profile]
+      summary: Patch profile fields (username, avatar, theme, lang)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatchProfileInput"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "404":
+          description: Profile not found
+
+  /profile/halloween-item:
+    post:
+      operationId: redeemHalloweenItem
+      tags: [profile]
+      summary: Buy, equip, or remove a Halloween profile item
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HalloweenItemInput"
+      responses:
+        "200":
+          description: Updated profile and item ownership
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "400":
+          description: Not enough XP or invalid request
+        "403":
+          description: Blocked profile cannot change decorations
+        "404":
+          description: Profile not found
+        "410":
+          description: Halloween collection is closed to new purchases
+
+  /profile/birthday-frame:
+    post:
+      operationId: redeemBirthdayFrame
+      tags: [profile]
+      summary: Equip or remove an earned birthday frame
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BirthdayFrameInput"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "403":
+          description: Profile has not earned this frame
+        "404":
+          description: Profile not found
+
+  /profile/channel-subscription-task:
+    post:
+      operationId: claimChannelSubscriptionTask
+      tags: [profile]
+      summary: Verify channel subscription and award the one-time XP task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChannelSubscriptionTaskInput"
+      responses:
+        "200":
+          description: Subscription check and reward result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChannelSubscriptionTaskResult"
+        "400":
+          description: Invalid Telegram user ID
+        "403":
+          description: Profile is unavailable
+        "502":
+          description: Telegram membership check failed
+        "503":
+          description: Subscription verification is not configured
+
+  /birthday/celebration:
+    post:
+      operationId: claimBirthdayCelebration
+      tags: [profile]
+      summary: Claim the one-time birthday reward and frame
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BirthdayCelebrationInput"
+      responses:
+        "200":
+          description: Celebration status and one-time reward result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BirthdayCelebrationResult"
+        "403":
+          description: Birthday event is not active or profile is unavailable
+
+  /mini-games/challenge:
+    post:
+      operationId: createDailyMiniGameChallenge
+      tags: [games]
+      summary: Get today's one-attempt mini-game challenge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MiniGameChallengeInput"
+      responses:
+        "200":
+          description: Daily challenge
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MiniGameChallenge"
+        "403":
+          description: Profile unavailable
+
+  /mini-games/answer:
+    post:
+      operationId: submitDailyMiniGameAnswer
+      tags: [games]
+      summary: Submit the one allowed answer for today's mini-game
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MiniGameAnswerInput"
+      responses:
+        "200":
+          description: Game result and XP reward
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MiniGameResult"
+        "400":
+          description: Invalid answer
+        "403":
+          description: Profile unavailable
+        "409":
+          description: The daily attempt is already used
+
+  /profile/heartbeat:
+    post:
+      operationId: heartbeat
+      tags: [profile]
+      summary: Update last seen timestamp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HeartbeatInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                required:
+                  - ok
+
+  /leaderboard:
+    get:
+      operationId: getLeaderboard
+      tags: [profile]
+      summary: Get top players leaderboard
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Leaderboard entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Profile"
+
+  /online-stats:
+    get:
+      operationId: getOnlineStats
+      tags: [profile]
+      summary: Get online users count
+      responses:
+        "200":
+          description: Online stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OnlineStats"
+
+  /admin/verify:
+    post:
+      operationId: adminGrantVerified
+      tags: [admin]
+      summary: Grant verified badge to a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminGrantInput"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "403":
+          description: Not an admin
+
+  /admin/supporter:
+    post:
+      operationId: adminGrantSupporter
+      tags: [admin]
+      summary: Grant supporter badge to a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminGrantInput"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "403":
+          description: Not an admin
+
+  /admin/premium:
+    post:
+      operationId: adminGrantPremium
+      tags: [admin]
+      summary: Grant premium badge to a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminGrantInput"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "403":
+          description: Not an admin
+
+  /admin/tester:
+    post:
+      operationId: adminGrantTester
+      tags: [admin]
+      summary: Grant tester badge to a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminGrantInput"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "403":
+          description: Not an admin
+
+  /admin/blogger:
+    post:
+      operationId: adminGrantBlogger
+      tags: [admin]
+      summary: Grant blogger badge to a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminGrantInput"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "403":
+          description: Not an admin
+
+  /admin/halloween-frame-1:
+    post:
+      operationId: adminGrantHalloweenFrame1
+      tags: [admin]
+      summary: Grant or revoke Halloween avatar frame 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminGrantInput"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "403":
+          description: Not an admin
+
+  /admin/halloween-frame-2:
+    post:
+      operationId: adminGrantHalloweenFrame2
+      tags: [admin]
+      summary: Grant or revoke Halloween avatar frame 2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminGrantInput"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "403":
+          description: Not an admin
+
+  /admin/halloween-badge:
+    post:
+      operationId: adminGrantHalloweenBadge
+      tags: [admin]
+      summary: Grant or revoke Halloween badge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminGrantInput"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "403":
+          description: Not an admin
+
+  /admin/block:
+    post:
+      operationId: adminBlockUser
+      tags: [admin]
+      summary: Block or unblock a user and reset their progress
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminGrantInput"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "403":
+          description: Not an admin
+
+  /admin/xp:
+    post:
+      operationId: adminAdjustXp
+      tags: [admin]
+      summary: Add or remove XP from a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminXpInput"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "403":
+          description: Not an admin
+
+  /admin/users:
+    get:
+      operationId: listAdminUsers
+      tags: [admin]
+      summary: Search users for an admin
+      parameters:
+        - in: query
+          name: adminUsername
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Matching users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Profile"
+        "403":
+          description: Not an admin
+
+  /profile/by-username/{username}:
+    get:
+      operationId: getProfileByUsername
+      tags: [profile]
+      summary: Get a public profile by username
+      parameters:
+        - in: path
+          name: username
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Public profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "404":
+          description: Profile not found
+
+  /friends/candidates:
+    get:
+      operationId: listFriendCandidates
+      tags: [friends]
+      summary: Search people who can be invited as friends
+      parameters:
+        - in: query
+          name: telegramId
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Matching users and their relationship status
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FriendCandidate"
+
+  /friends/requests:
+    get:
+      operationId: listFriendRequests
+      tags: [friends]
+      summary: List incoming friend requests
+      parameters:
+        - in: query
+          name: telegramId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Incoming friend requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FriendRequest"
+    post:
+      operationId: sendFriendRequest
+      tags: [friends]
+      summary: Send a friend request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FriendInviteInput"
+      responses:
+        "200":
+          description: Request created or bot friendship accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FriendRequestResult"
+
+  /friends/requests/{requestId}:
+    patch:
+      operationId: respondToFriendRequest
+      tags: [friends]
+      summary: Accept or decline an incoming friend request
+      parameters:
+        - in: path
+          name: requestId
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FriendDecisionInput"
+      responses:
+        "200":
+          description: Request decision
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FriendRequestResult"
+        "404":
+          description: Request not found
+
+  /friends/conversations:
+    get:
+      operationId: listFriendConversations
+      tags: [friends]
+      summary: List friend chats and developer announcements
+      parameters:
+        - in: query
+          name: telegramId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Conversations with latest messages and unread counts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FriendConversation"
+
+  /friends/messages:
+    get:
+      operationId: listFriendMessages
+      tags: [friends]
+      summary: Get messages in a friend chat and mark incoming messages read
+      parameters:
+        - in: query
+          name: telegramId
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: peerTelegramId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Messages ordered from oldest to newest
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FriendMessage"
+    post:
+      operationId: sendFriendMessage
+      tags: [friends]
+      summary: Send a message to a friend or to the developer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FriendMessageInput"
+      responses:
+        "200":
+          description: Saved message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FriendMessage"
+        "403":
+          description: Chat not permitted
+
+  /friends/unread:
+    get:
+      operationId: getFriendUnreadCount
+      tags: [friends]
+      summary: Count conversations with unread messages
+      parameters:
+        - in: query
+          name: telegramId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Number of chats with unread messages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FriendUnreadCount"
+
+  /admin/bots:
+    post:
+      operationId: adminCreateBot
+      tags: [admin]
+      summary: Create a simulated leaderboard bot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminCreateBotInput"
+      responses:
+        "200":
+          description: Created bot profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "403":
+          description: Not an admin
+
+  /admin/bots/delete:
+    post:
+      operationId: adminDeleteBot
+      tags: [admin]
+      summary: Permanently delete a simulated bot profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminDeleteBotInput"
+      responses:
+        "200":
+          description: Bot and associated social data deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminDeleteBotResult"
+        "403":
+          description: Not an admin
+        "404":
+          description: Bot profile not found
+
+  /update-mode:
+    get:
+      operationId: getUpdateMode
+      tags: [settings]
+      summary: Get the global update-mode state
+      responses:
+        "200":
+          description: Update-mode state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateModeStatus"
+
+  /admin/update-mode:
+    post:
+      operationId: setAdminUpdateMode
+      tags: [admin]
+      summary: Set the global update-mode state
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUpdateModeInput"
+      responses:
+        "200":
+          description: Updated update-mode state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateModeStatus"
+        "403":
+          description: Not an admin
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    MessageInput:
+      type: object
+      required:
+        - telegramId
+        - text
+        - lang
+      properties:
+        telegramId:
+          type: string
+        text:
+          type: string
+        lang:
+          type: string
+          enum: [en, uk, ru, de, fr, es, pl, cs, be, kk]
+        firstName:
+          type: ["string", "null"]
+        imageBase64:
+          type: ["string", "null"]
+
+    ChatMessage:
+      type: object
+      required:
+        - id
+        - telegramId
+        - role
+        - text
+        - createdAt
+      properties:
+        id:
+          type: integer
+        telegramId:
+          type: string
+        role:
+          type: string
+          enum: [user, assistant]
+        text:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    ProfileInput:
+      type: object
+      required:
+        - telegramId
+        - firstName
+      properties:
+        telegramId:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: ["string", "null"]
+        username:
+          type: ["string", "null"]
+        photoUrl:
+          type: ["string", "null"]
+        lang:
+          type: string
+          enum: [en, uk, ru, de, fr, es, pl, cs, be, kk]
+
+    PatchProfileInput:
+      type: object
+      required:
+        - telegramId
+      properties:
+        telegramId:
+          type: string
+        customUsername:
+          type: ["string", "null"]
+        photoUrl:
+          type: ["string", "null"]
+        avatarPreset:
+          type: ["string", "null"]
+        theme:
+          type: string
+          enum: [dark, white, gray, midnight, sunset]
+        lang:
+          type: string
+          enum: [uk, ru, en, de, fr, es, pl, cs, be, kk]
+        bottomNavStyle:
+          type: string
+          enum: [android, ios]
+
+    HeartbeatInput:
+      type: object
+      required:
+        - telegramId
+      properties:
+        telegramId:
+          type: string
+
+    AdminGrantInput:
+      type: object
+      required:
+        - adminUsername
+        - targetUsername
+      properties:
+        adminUsername:
+          type: string
+        targetUsername:
+          type: string
+        revoke:
+          type: boolean
+
+    AdminXpInput:
+      type: object
+      required:
+        - adminUsername
+        - targetUsername
+        - amount
+      properties:
+        adminUsername:
+          type: string
+        targetUsername:
+          type: string
+        amount:
+          type: integer
+
+    AdminCreateBotInput:
+      type: object
+      required: [adminUsername, username]
+      properties:
+        adminUsername:
+          type: string
+        username:
+          type: string
+          minLength: 3
+          maxLength: 32
+          pattern: "^[A-Za-z0-9_]+$"
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 64
+        photoUrl:
+          type: ["string", "null"]
+
+    BirthdayCelebrationInput:
+      type: object
+      required: [telegramId]
+      properties:
+        telegramId:
+          type: string
+
+    BirthdayCelebrationResult:
+      type: object
+      required: [showCelebration, rewardGranted, xpAwarded, birthdayFrameOwned]
+      properties:
+        showCelebration:
+          type: boolean
+        rewardGranted:
+          type: boolean
+        xpAwarded:
+          type: integer
+        birthdayFrameOwned:
+          type: boolean
+
+    BirthdayFrameInput:
+      type: object
+      required: [telegramId, equipped]
+      properties:
+        telegramId:
+          type: string
+        equipped:
+          type: boolean
+
+    ChannelSubscriptionTaskInput:
+      type: object
+      required: [telegramId]
+      properties:
+        telegramId:
+          type: string
+          minLength: 1
+          maxLength: 32
+
+    ChannelSubscriptionTaskResult:
+      type: object
+      required: [subscribed, claimed, alreadyClaimed, xpAwarded, xp, rank]
+      properties:
+        subscribed:
+          type: boolean
+        claimed:
+          type: boolean
+        alreadyClaimed:
+          type: boolean
+        xpAwarded:
+          type: integer
+        xp:
+          type: integer
+        rank:
+          type: string
+
+    MiniGameChallenge:
+      type: object
+      required: [gameKey, numberA, numberB, played, reward]
+      properties:
+        gameKey:
+          type: string
+          enum: [math, lucky]
+        numberA:
+          type: integer
+        numberB:
+          type: integer
+        played:
+          type: boolean
+        reward:
+          type: integer
+
+    MiniGameChallengeInput:
+      type: object
+      required: [telegramId, gameKey]
+      properties:
+        telegramId:
+          type: string
+        gameKey:
+          type: string
+          enum: [math, lucky]
+
+    MiniGameAnswerInput:
+      type: object
+      required: [telegramId, gameKey, answer]
+      properties:
+        telegramId:
+          type: string
+        gameKey:
+          type: string
+          enum: [math, lucky]
+        answer:
+          type: string
+          minLength: 1
+          maxLength: 8
+
+    MiniGameResult:
+      type: object
+      required: [won, xpAwarded, xp, rank]
+      properties:
+        won:
+          type: boolean
+        xpAwarded:
+          type: integer
+        xp:
+          type: integer
+        rank:
+          type: string
+
+    AdminDeleteBotInput:
+      type: object
+      required: [adminUsername, targetTelegramId]
+      properties:
+        adminUsername:
+          type: string
+        targetTelegramId:
+          type: string
+
+    AdminDeleteBotResult:
+      type: object
+      required: [ok, telegramId]
+      properties:
+        ok:
+          type: boolean
+        telegramId:
+          type: string
+
+    AdminUpdateModeInput:
+      type: object
+      required: [adminUsername, enabled]
+      properties:
+        adminUsername:
+          type: string
+        enabled:
+          type: boolean
+
+    UpdateModeStatus:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+
+    FriendInviteInput:
+      type: object
+      required: [telegramId, targetTelegramId]
+      properties:
+        telegramId:
+          type: string
+        targetTelegramId:
+          type: string
+
+    FriendDecisionInput:
+      type: object
+      required: [telegramId, accept]
+      properties:
+        telegramId:
+          type: string
+        accept:
+          type: boolean
+
+    FriendMessageInput:
+      type: object
+      required: [telegramId, peerTelegramId, text]
+      properties:
+        telegramId:
+          type: string
+        peerTelegramId:
+          type: string
+        text:
+          type: string
+          minLength: 1
+          maxLength: 4000
+
+    FriendCandidate:
+      type: object
+      required: [profile, relationship]
+      properties:
+        profile:
+          $ref: "#/components/schemas/Profile"
+        relationship:
+          type: string
+          enum: [none, sent, received, friend]
+        requestId:
+          type: ["integer", "null"]
+
+    FriendRequest:
+      type: object
+      required: [id, profile, createdAt]
+      properties:
+        id:
+          type: integer
+        profile:
+          $ref: "#/components/schemas/Profile"
+        createdAt:
+          type: string
+
+    FriendRequestResult:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [pending, accepted, declined]
+
+    FriendMessage:
+      type: object
+      required: [id, senderTelegramId, recipientTelegramId, text, createdAt, isMine]
+      properties:
+        id:
+          type: integer
+        senderTelegramId:
+          type: string
+        recipientTelegramId:
+          type: string
+        text:
+          type: string
+        createdAt:
+          type: string
+        isMine:
+          type: boolean
+
+    FriendConversation:
+      type: object
+      required: [profile, unreadCount]
+      properties:
+        profile:
+          $ref: "#/components/schemas/Profile"
+        lastMessage:
+          anyOf:
+            - $ref: "#/components/schemas/FriendMessage"
+            - type: "null"
+        unreadCount:
+          type: integer
+
+    FriendUnreadCount:
+      type: object
+      required: [chats]
+      properties:
+        chats:
+          type: integer
+
+    OnlineStats:
+      type: object
+      required:
+        - online
+        - total
+      properties:
+        online:
+          type: integer
+        total:
+          type: integer
+
+    Profile:
+      type: object
+      required:
+        - id
+        - telegramId
+        - firstName
+        - xp
+        - messageCount
+        - rank
+        - theme
+        - isVerified
+        - isPremium
+        - isSupporter
+        - isTester
+        - isBlogger
+        - isHalloweenBadge
+        - ownsHalloweenFrame1
+        - ownsHalloweenFrame2
+        - ownsHalloweenBadge
+        - ownsBirthdayFrame
+        - birthdayRewardClaimed
+        - birthdayAnimationSeen
+        - channelTaskClaimed
+        - bottomNavStyle
+        - dailyMissionReplies
+        - dailyMissionClaims
+        - isBlocked
+        - isBot
+        - isAdmin
+        - isOnline
+        - createdAt
+      properties:
+        id:
+          type: integer
+        telegramId:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: ["string", "null"]
+        username:
+          type: ["string", "null"]
+        customUsername:
+          type: ["string", "null"]
+        photoUrl:
+          type: ["string", "null"]
+        avatarPreset:
+          type: ["string", "null"]
+        avatarFrame:
+          type: ["string", "null"]
+        ownsHalloweenFrame1:
+          type: boolean
+        ownsHalloweenFrame2:
+          type: boolean
+        ownsHalloweenBadge:
+          type: boolean
+        ownsBirthdayFrame:
+          type: boolean
+        birthdayRewardClaimed:
+          type: boolean
+        birthdayAnimationSeen:
+          type: boolean
+        channelTaskClaimed:
+          type: boolean
+        bottomNavStyle:
+          type: string
+        dailyMissionReplies:
+          type: integer
+        dailyMissionClaims:
+          type: integer
+        xp:
+          type: integer
+        messageCount:
+          type: integer
+        rank:
+          type: string
+        lang:
+          type: string
+        theme:
+          type: string
+        isVerified:
+          type: boolean
+        isPremium:
+          type: boolean
+        isSupporter:
+          type: boolean
+        isTester:
+          type: boolean
+        isBlogger:
+          type: boolean
+        isHalloweenBadge:
+          type: boolean
+        isBlocked:
+          type: boolean
+        isBot:
+          type: boolean
+        isAdmin:
+          type: boolean
+        isOnline:
+          type: boolean
+        createdAt:
+          type: string
+
+    HalloweenItemInput:
+      type: object
+      required: [telegramId, item, equipped]
+      properties:
+        telegramId:
+          type: string
+        item:
+          type: string
+          enum: [frame1, frame2, badge]
+        equipped:
+          type: boolean
