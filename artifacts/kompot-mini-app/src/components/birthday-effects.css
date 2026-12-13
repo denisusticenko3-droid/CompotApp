@@ -107,3 +107,20 @@
     opacity: 0.8;
   }
 }
+
+.ny-snowflake {
+  position: absolute;
+  top: -10%;
+  color: #e6f4ff;
+  font-size: clamp(1rem, 4vw, 1.8rem);
+  opacity: 0;
+  filter: drop-shadow(0 0 6px rgba(170, 220, 255, 0.9));
+  animation: ny-fall 8s linear infinite both;
+}
+
+@keyframes ny-fall {
+  0% { transform: translate3d(0, -10vh, 0) rotate(0deg); opacity: 0; }
+  10% { opacity: 0.95; }
+  90% { opacity: 0.9; }
+  100% { transform: translate3d(40px, 110vh, 0) rotate(360deg); opacity: 0; }
+}

@@ -46,8 +46,8 @@ function getRank(xp: number): string {
 }
 
 const ONLINE_THRESHOLD_MS = 5 * 60 * 1000; // 5 minutes
-const BIRTHDAY_START = "2026-11-17";
-const BIRTHDAY_END = "2026-11-20";
+const BIRTHDAY_START = "2026-12-01";
+const BIRTHDAY_END = "2027-01-15";
 const MISSION_TIERS = [
   { replies: 3, reward: 20, bit: 1 },
   { replies: 8, reward: 40, bit: 2 },
@@ -728,7 +728,7 @@ async function adminFlag(
 }
 
 async function adminFrame(
-  frame: "halloween-1" | "halloween-2",
+  frame: "halloween-1" | "halloween-2" | "birthday-1",
   req: import("express").Request,
   res: import("express").Response,
 ): Promise<void> {
@@ -750,7 +750,9 @@ async function adminFrame(
   }
   const updateData: Partial<typeof profilesTable.$inferInsert> = frame === "halloween-1"
     ? { avatarFrame: revoke ? null : frame, ownsHalloweenFrame1: !revoke }
-    : { avatarFrame: revoke ? null : frame, ownsHalloweenFrame2: !revoke };
+    : frame === "birthday-1"
+      ? { avatarFrame: revoke ? null : frame, ownsBirthdayFrame: !revoke }
+      : { avatarFrame: revoke ? null : frame, ownsHalloweenFrame2: !revoke };
   const [updated] = await db
     .update(profilesTable)
     .set(updateData)
@@ -907,6 +909,7 @@ router.post("/admin/premium", (req, res) => adminGrant(AdminGrantPremiumBody, "i
 router.post("/admin/tester", (req, res) => adminFlag("isTester", req, res));
 router.post("/admin/blogger", (req, res) => adminFlag("isBlogger", req, res));
 router.post("/admin/halloween-frame-1", (req, res) => adminFrame("halloween-1", req, res));
+router.post("/admin/birthday-frame", (req, res) => adminFrame("birthday-1", req, res));
 router.post("/admin/halloween-frame-2", (req, res) => adminFrame("halloween-2", req, res));
 router.post("/admin/halloween-badge", (req, res) => adminGrant(AdminGrantVerifiedBody, "isHalloweenBadge", req, res));
 router.post("/admin/block", adminBlock);
